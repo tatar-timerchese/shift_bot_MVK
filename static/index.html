@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Мои смены и чаевые</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: var(--tg-theme-bg-color, #f4f4f9);
+            --secondary-bg: var(--tg-theme-secondary-bg-color, #ffffff);
+            --text: var(--tg-theme-text-color, #1c1c1e);
+            --hint: var(--tg-theme-hint-color, #8e8e93);
+            --accent: var(--tg-theme-button-color, #2481cc);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            padding: 16px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin-bottom: 14px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--secondary-bg);
+            padding: 14px;
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .card.full {
+            grid-column: span 2;
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .card-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+
+        .card-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .card.full .card-value {
+            font-size: 26px;
+        }
+
+        h2 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: var(--hint);
+        }
+
+        .shift-item {
+            background: var(--secondary-bg);
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .shift-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .shift-meta {
+            font-size: 13px;
+            color: var(--hint);
+            margin-bottom: 4px;
+        }
+
+        .shift-note {
+            font-size: 13px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(142, 142, 147, 0.15);
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--hint);
+            padding: 30px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1 id="greeting">☕️ Моя статистика</h1>
+
+    <div class="grid">
+        <div class="card full">
+            <div class="card-label">Общий доход за месяц</div>
+            <div class="card-value" id="grandTotal">0 ₽</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Оклад</div>
+            <div class="card-value" id="totalSalary">0 ₽</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Чаевые</div>
+            <div class="card-value" id="totalTips">0 ₽</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Смен</div>
+            <div class="card-value" id="shiftsCount">0</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Часов</div>
+            <div class="card-value" id="totalHours">0 ч.</div>
+        </div>
+    </div>
+
+    <h2>История смен</h2>
+    <div id="shiftsList">
+        <div class="empty">Загрузка данных...</div>
+    </div>
+
+    <script>
+        const listEl = document.getElementById("shiftsList");
+        const tg = window.Telegram?.WebApp;
+
+        if (tg) {
+            tg.ready();
+            tg.expand();
+            const tgUser = tg.initDataUnsafe?.user;
+            if (tgUser?.first_name) {
+                document.getElementById("greeting").textContent = `☕️ Привет, ${tgUser.first_name}!`;
+            }
+        }
+
+        async function loadDashboard() {
+            const headers = {
+                "X-Telegram-Init-Data": tg?.initData || ""
+            };
+
+            try {
+                const [statsRes, shiftsRes] = await Promise.all([
+                    fetch("/api/stats", { headers }),
+                    fetch("/api/shifts", { headers })
+                ]);
+
+                if (!statsRes.ok || !shiftsRes.ok) {
+                    const errText = await statsRes.text();
+                    listEl.innerHTML = `<div class="empty">Ошибка сервера (${statsRes.status}): ${errText}</div>`;
+                    return;
+                }
+
+                const stats = await statsRes.json();
+                const shifts = await shiftsRes.json();
+
+                document.getElementById("grandTotal").textContent = `${stats.grand_total} ₽`;
+                document.getElementById("totalSalary").textContent = `${stats.total_salary} ₽`;
+                document.getElementById("totalTips").textContent = `${stats.total_tips} ₽`;
+                document.getElementById("shiftsCount").textContent = stats.shifts_count;
+                document.getElementById("totalHours").textContent = `${stats.total_hours} ч.`;
+
+                if (!shifts.length) {
+                    listEl.innerHTML = '<div class="empty">Пока нет записанных смен.</div>';
+                    return;
+                }
+
+                listEl.innerHTML = shifts.map(s => {
+                    const salary = Math.round(s.duration * s.rate);
+                    const total = salary + s.tips;
+                    const dateStr = new Date(s.created_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+                    return `
+            <div class="shift-item">
+              <div class="shift-top">
+                <span>📍 ${s.cafe}</span>
+                <span>${total} ₽</span>
+              </div>
+              <div class="shift-meta">🗓 ${dateStr} • 🕒 ${s.start_time}–${s.end_time} (${s.duration} ч.)</div>
+              <div class="shift-meta">💵 Оклад: ${salary} ₽ + 💸 Чаевые: ${s.tips} ₽</div>
+              ${s.notes && s.notes !== "Без заметок" ? `<div class="shift-note">📝 ${s.notes}</div>` : ""}
+            </div>
+          `;
+                }).join("");
+            } catch (err) {
+                listEl.innerHTML = `<div class="empty">Сетевая ошибка JS: ${err.message}</div>`;
+            }
+        }
+
+        loadDashboard();
+    </script>
+
+
+
+</body>
+
+</html>

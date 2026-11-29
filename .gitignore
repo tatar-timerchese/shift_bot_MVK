@@ -1,0 +1,14 @@
+# Секреты и пароли (НИКОГДА не заливаем в Git!)
+.env
+.env.*
+!.env.example
+
+# Виртуальное окружение и кеши Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Системные файлы macOS
+.DS_Store

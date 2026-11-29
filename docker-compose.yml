@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: shift_bot_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shift_bot}
+      POSTGRES_USER: ${POSTGRES_USER:-shift_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shift_pass_change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shift_user} -d ${POSTGRES_DB:-shift_bot}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    build: .
+    container_name: shift_bot_worker
+    restart: unless-stopped
+    command: python main.py
+    env_file:
+      - .env.prod
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    container_name: shift_bot_api
+    restart: unless-stopped
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env.prod
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
