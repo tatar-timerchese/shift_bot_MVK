@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Мои смены и чаевые</title>
+    <title>Мои смены и зарплата</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
@@ -94,13 +94,6 @@
             margin-bottom: 4px;
         }
 
-        .shift-note {
-            font-size: 13px;
-            margin-top: 6px;
-            padding-top: 6px;
-            border-top: 1px solid rgba(142, 142, 147, 0.15);
-        }
-
         .empty {
             text-align: center;
             color: var(--hint);
@@ -114,16 +107,8 @@
 
     <div class="grid">
         <div class="card full">
-            <div class="card-label">Общий доход за месяц</div>
-            <div class="card-value" id="grandTotal">0 ₽</div>
-        </div>
-        <div class="card">
-            <div class="card-label">Оклад</div>
+            <div class="card-label">Итого за месяц</div>
             <div class="card-value" id="totalSalary">0 ₽</div>
-        </div>
-        <div class="card">
-            <div class="card-label">Чаевые</div>
-            <div class="card-value" id="totalTips">0 ₽</div>
         </div>
         <div class="card">
             <div class="card-label">Смен</div>
@@ -173,9 +158,7 @@
                 const stats = await statsRes.json();
                 const shifts = await shiftsRes.json();
 
-                document.getElementById("grandTotal").textContent = `${stats.grand_total} ₽`;
                 document.getElementById("totalSalary").textContent = `${stats.total_salary} ₽`;
-                document.getElementById("totalTips").textContent = `${stats.total_tips} ₽`;
                 document.getElementById("shiftsCount").textContent = stats.shifts_count;
                 document.getElementById("totalHours").textContent = `${stats.total_hours} ч.`;
 
@@ -186,17 +169,14 @@
 
                 listEl.innerHTML = shifts.map(s => {
                     const salary = Math.round(s.duration * s.rate);
-                    const total = salary + s.tips;
                     const dateStr = new Date(s.created_at).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
                     return `
             <div class="shift-item">
               <div class="shift-top">
                 <span>📍 ${s.cafe}</span>
-                <span>${total} ₽</span>
+                <span>${salary} ₽</span>
               </div>
-              <div class="shift-meta">🗓 ${dateStr} • 🕒 ${s.start_time}–${s.end_time} (${s.duration} ч.)</div>
-              <div class="shift-meta">💵 Оклад: ${salary} ₽ + 💸 Чаевые: ${s.tips} ₽</div>
-              ${s.notes && s.notes !== "Без заметок" ? `<div class="shift-note">📝 ${s.notes}</div>` : ""}
+              <div class="shift-meta">🗓 ${dateStr} • 🕒 ${s.start_time}–${s.end_time} (${s.duration} ч. × ${s.rate} ₽)</div>
             </div>
           `;
                 }).join("");
@@ -207,9 +187,6 @@
 
         loadDashboard();
     </script>
-
-
-
 </body>
 
 </html>
