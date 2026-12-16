@@ -175,7 +175,7 @@ def _has_time_interval(line: str) -> bool:
 
 
 def _extract_cafe_header(line: str) -> str | None:
-    """Распознаёт строку-заголовок кофейни (например 'Пава', 'На Покре:', 'Даунка')."""
+    """Распознаёт строку-заголовок кофейни (например 'Старокирочный', 'Баум', 'Пава', 'На Покре:')."""
     stripped = line.strip()
     if not stripped or _is_summary_line(stripped):
         return None
@@ -269,7 +269,7 @@ def _parse_single_shift_line(
     elif default_rate in ALLOWED_RATES:
         rate = default_rate
 
-    # Определяем точку: inline во всей строке (пава, покрой, даунка и т.д.) или заголовок блока
+    # Определяем точку: inline во всей строке (старокирочный, баум, пава, покрой и т.д.) или заголовок блока
     inline_cafe = normalize_cafe_name(stripped)
     cafe = inline_cafe or current_cafe or "Не указана"
 

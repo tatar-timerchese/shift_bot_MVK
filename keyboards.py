@@ -5,7 +5,7 @@ from aiogram.types import (
     ReplyKeyboardMarkup,
 )
 
-from constants import CAFES, MONTH_NAMES_RU
+from constants import CAFES, MONTH_NAMES_RU, normalize_cafe_name
 
 
 def get_main_kb() -> ReplyKeyboardMarkup:
@@ -231,7 +231,8 @@ def get_shifts_list_kb(
             if s.start_time != "—" and s.end_time != "—"
             else dur_str
         )
-        label = f"{date_str} • {s.cafe} • {time_part} ({dur_str})"
+        cafe_disp = normalize_cafe_name(s.cafe) or s.cafe
+        label = f"{date_str} • {cafe_disp} • {time_part} ({dur_str})"
         buttons.append(
             [
                 InlineKeyboardButton(

@@ -10,7 +10,7 @@ class ScheduleUploadState(StatesGroup):
 
 class ManualShiftFSM(StatesGroup):
     waiting_for_date = State()  # Шаг 1: дата (Сегодня / Вчера / ДД.ММ)
-    waiting_for_cafe = State()  # Шаг 2: точка (Даунка / Покровка / Павелецкая)
+    waiting_for_cafe = State()  # Шаг 2: точка (Бауманка / Покровка / Павелецкая)
     waiting_for_hours = State()  # Шаг 3: время (08:00-16:00 или число часов)
     waiting_for_rate = State()  # Шаг 4: ставка (280 или 380)
 
